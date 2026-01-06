@@ -1,0 +1,71 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Virtual environments
+venv/
+ENV/
+env/
+.venv/
+
+# R
+.Rhistory
+.RData
+.Rproj.user/
+*.Rproj
+
+# Environment variables (IMPORTANT - keep credentials out of git)
+.env
+.env.local
+*.key
+*_credentials.py
+*_config.py
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
+
+# Data files (large)
+*.csv
+*.xlsx
+*.xls
+
+# Cached web pages (evas_flat)
+*.htm
+*.html
+
+# Allow specific data files if needed
+!S&P500.csv
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# Output files
+*.png
+*.pdf
+*.jpg
+*.jpeg
+
+# Compiled R Markdown
+*.nb.html
+*_cache/
+*_files/

@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python kobocsv.py:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

@@ -1,0 +1,202 @@
+---
+title: "Patrik's Distribution Library"
+output: html_notebook
+---
+
+### Historical Market Return Distribution
+
+```{r}
+setwd("C:/Projects/R")
+library(tidyverse)
+
+
+sp500 <- read.csv("C:/Projects/R/S&P500.csv") %>%
+  slice(-1:-2) %>%
+  select(1:2) %>%
+  setNames(c("Date","Close")) %>%
+  mutate(
+    Close = as.numeric(gsub(",", "", Close)),
+    dClose = (Close / lag(Close) - 1) * 100
+  )
+
+head(sp500)
+
+lower <- -5                 # all returns < -5% go into the underflow bin
+upper <-  5                 # all returns > +5% go into the overflow bin
+n_bins <- 30                   # total number of bins *between* lower and upper
+
+# 1. Cap your returns at the limits
+sp5002 <- sp500 %>%
+  mutate(
+    ReturnCap = case_when(
+      dClose < lower ~ lower,   # underflow
+      dClose > upper ~ upper,   # overflow
+      TRUE            ~ dClose
+    )
+  ) %>% 
+  filter(is.finite(ReturnCap))
+
+ggplot(sp5002, aes(x = ReturnCap)) +
+  geom_histogram(
+    breaks = seq(lower, upper, length.out = n_bins + 1),
+    closed = "right",
+    fill   = "lightblue",
+    color  = "white"
+  ) +
+  scale_x_continuous(
+    breaks = seq(lower, upper, by = 1),
+    labels = function(x) {
+      ifelse(x == lower, paste0("<", lower),
+      ifelse(x == upper, paste0(">", upper), round(x, 3)))
+    }
+  ) +
+  labs(
+    title = "Histogram of S&P 500 Returns",
+    x     = "Return",
+    y     = "Count"
+  ) +
+  theme_minimal()
+
+```
+
+
+
+### Normal-inverse Gaussian Distribution
+
+*also known as NIG or normal-Wald distribution*
+
+- continuous probability distribution defined as the noraml variance-mean mixture
+where the mixing desnsity is the inverse Gaussian distribution.
+- noted by Blaesild as subclass of generalised hyperbolic distribution by Ole Barndorff-Nielsen (1977)
+
+<br>
+
+**Importing the packages**
+```{r}
+# install.packages("GeneralizedHyperbolic")
+library(GeneralizedHyperbolic)
+```
+
+
+**Setting parameters and plotting**
+
+```{r}
+alpha <- 1      # Tail heaviness (α > |β|)
+beta <- 0       # Asymmetry parameter (|β| < α)
+mu <- 0         # Location parameter
+delta <- 1      # Scale parameter (δ > 0)
+
+x <- seq(-10, 10, length.out=500)
+y <- dnig(x, alpha=alpha, beta=beta, delta=delta, mu=mu)
+
+plot(x, y, type="l", lwd=2, col="blue",
+     main="Normal-Inverse Gaussian (NIG) Distribution",
+     xlab="x", ylab="Density")
+grid()
+```
+### Overlaying both
+```{r}
+# your histogram limits & bins
+lower  <- -5
+upper  <-  5
+n_bins <- 30
+
+# cap the returns
+sp5002 <- sp500 %>%
+  mutate(
+    ReturnCap = case_when(
+      dClose < lower ~ lower,
+      dClose > upper ~ upper,
+      TRUE           ~ dClose
+    )
+  ) %>%
+  filter(is.finite(ReturnCap))
+
+# choose some NIG parameters (you can also fit these to your data)
+alpha <- 3    # tail heaviness
+beta  <- 0    # skew
+delta <- 1    # scale
+mu    <- 0    # location
+
+# plot
+ggplot(sp5002, aes(x = ReturnCap)) +
+  # density histogram
+  geom_histogram(
+    aes(y = ..density..),
+    breaks = seq(lower, upper, length.out = n_bins + 1),
+    fill   = "lightblue",
+    color  = "white",
+    closed = "right"
+  ) +
+  # overlay NIG PDF
+  stat_function(
+    fun = function(x) dnig(x,
+                           alpha = alpha,
+                           beta  = beta,
+                           delta = delta,
+                           mu    = mu),
+    color = "red",
+    linewidth  = 1
+  ) +
+  scale_x_continuous(
+    breaks = seq(lower, upper, by = 1),
+    labels = function(x) {
+      ifelse(x == lower, paste0("<", lower),
+      ifelse(x == upper, paste0(">", upper), round(x, 3)))
+    }
+  ) +
+  labs(
+    title = "Histogram of S&P 500 Returns with NIG Overlay",
+    x     = "Return (%)",
+    y     = "Density"
+  ) +
+  theme_minimal()
+
+
+# 1. Install & load
+# install.packages("ghyp")
+library(ghyp)
+
+# 2. Prepare your return vector (un‐capped!):
+ret <- na.exclude(sp500$dClose)
+
+# 3. Fit the NIG via maximum likelihood
+fit_nig <- fit.NIGuv(data = ret)
+print(fit_nig)       # summary of estimates
+p <- unlist(coef(fit_nig))
+
+# now p is a numeric vector and you can index by name
+caption_text <- sprintf(
+  "Fitted NIG parameters: α = %.3f, β = %.3f, δ = %.3f, μ = %.3f",
+  p["alpha"], p["beta"], p["delta"], p["mu"]
+)
+
+
+# 4. Overlay on a density‐scaled histogram
+ggplot(sp5002, aes(x = ReturnCap)) +
+  geom_histogram(
+    aes(y = ..density..),
+    breaks = seq(lower, upper, length.out = n_bins + 1),
+    fill   = "lightblue", color  = "white", closed = "right"
+  ) +
+  stat_function(
+    fun = function(x) dghyp(x, object = fit_nig),
+    color = "red", linewidth  = 1
+  ) +
+  scale_x_continuous(
+    breaks = seq(lower, upper, by = 1),
+    labels = function(x) {
+      ifelse(x == lower, paste0("<", lower),
+      ifelse(x == upper, paste0(">", upper), round(x, 3)))
+    }
+  ) +
+  labs(
+    title = "Histogram of S&P 500 Returns with NIG Overlay",
+    x = "Return (%)", y = "Density", caption = caption_text
+  ) +
+  theme_minimal()
+
+
+
+```
+
