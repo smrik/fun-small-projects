@@ -37,12 +37,24 @@ Financial analysis examining S&P 500 historical returns using Normal-Inverse Gau
 
 [See R-SP500-returns README](./R-SP500-returns/README.md)
 
+### 4. wc26-predictor - World Cup 2026 Office Prediction Pool
+**Internal web app for a ~40-person office prediction pool**
+
+A Next.js app implementing the full FootyMail WC 2026 internal pool design: match predictions with a modal UI, knockout bracket, live leaderboard ticker, mini-leagues, player history, scoring rules, and admin override panel.
+
+- **Tech Stack**: Next.js 16, Tailwind CSS v4, TypeScript
+- **Screens**: 8 screens (Predictions, Match modal, Bracket & bonuses, Leaderboard, My history, Mini-leagues, Rules, Admin)
+- **Status**: Front-end implementation of the design handoff
+
+[See wc26-predictor directory](./wc26-predictor/)
+
 ## Purpose
 
 These projects represent explorations into different domains:
 - **evas_flat**: Web scraping, automation, real-world API integration
 - **BusDriver**: Probability theory, Monte Carlo methods, game theory
 - **R-SP500-returns**: Financial econometrics, advanced statistics, time series
+- **wc26-predictor**: UI implementation, Next.js App Router, design systems
 
 ## Installation & Usage
 
